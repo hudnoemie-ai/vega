@@ -15,11 +15,11 @@ export const MOODS = [['calm', 'Calme'], ['happy', 'Joyeuse'], ['sensitive', 'Se
 export const FLOWS = [[0, 'Aucun'], [1, 'Léger'], [2, 'Moyen'], [3, 'Abondant']];
 const SYM_KEYS = SYMPTOMS.map(([k]) => k);
 const MOOD_KEYS = MOODS.map(([k]) => k);
-const WEATHER_KEYS = ['sun', 'fog', 'cloud', 'wind', 'rain', 'storm'];
+const WEATHER_KEYS = ['sun', 'fog', 'cloud', 'wind', 'rain', 'storm', 'libido'];
 
 export const defaults = () => ({
   v: 1, role: 'owner', onboarded: false, cycleLen: 28, periodLen: 5, contraception: 'none', periods: [], days: {},
-  weather: { date: '', key: '' }, share: { countdown: true, weather: true, words: '', gesture: '' }, updatedAt: 0,
+  weather: { date: '', key: '' }, share: { countdown: true, weather: true, phase: false, words: '', gesture: '' }, updatedAt: 0,
 });
 
 const num = (v, min, max, dflt) => (Number.isInteger(v) && v >= min && v <= max ? v : dflt);
@@ -53,7 +53,7 @@ export function sanitize(d) {
     contraception: CONTRACEPTIONS.includes(d.contraception) ? d.contraception : base.contraception,
     periods, days,
     weather: { date: isDateStr(w.date) ? w.date : '', key: WEATHER_KEYS.includes(w.key) ? w.key : '' },
-    share: { countdown: sh.countdown !== false, weather: sh.weather !== false, words: str(sh.words, 200), gesture: str(sh.gesture, 100) },
+    share: { countdown: sh.countdown !== false, weather: sh.weather !== false, phase: sh.phase === true, words: str(sh.words, 200), gesture: str(sh.gesture, 100) },
     updatedAt: Number.isFinite(d.updatedAt) ? d.updatedAt : 0,
   };
 }

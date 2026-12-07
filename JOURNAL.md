@@ -12,6 +12,14 @@ PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son
 - Vue partenaire : météo + conseil, compte à rebours en fourchette, ses mots, « À savoir ». Jamais le journal ni la fenêtre fertile.
 - Réglages : compte Google, modifier contraception / durées, export imprimable (PDF via impression), effacer toutes les données (téléphone + en ligne).
 
+## Version 3 (7 déc.)
+- Règles en cours : « fin dans ~N jours » (écran Aujourd'hui + vue partenaire, calculé depuis le début partagé).
+- Contraception hormonale : les phases restent affichées, marquées « théoriques » (demande de Noemi). Jamais de fenêtre fertile côté partenaire.
+- Bouton « ? » : légende (~ = environ, couleurs, phases).
+- 7e météo « Libido allumée » (conseil centré sur le consentement). 3 conseils par météo + 5 « À savoir », qui tournent chaque jour.
+- Interrupteur « Ma phase du cycle » (coupé par défaut) : texte doux pour le partenaire. Bandeau « règles commencées / finies / ovulation » à l'ouverture.
+- Pas encore : vraies notifications push (serveur + clés VAPID + activation chez lui). Cache `vega-v3`.
+
 ## Choix techniques
 - HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
 - Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).

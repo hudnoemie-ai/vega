@@ -154,3 +154,15 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .card { border: 1px solid #999; break-inside: avoid; }
 }
 .sheet > * { flex-shrink: 0; } .content > * { flex-shrink: 0; } .content > .grow { flex-shrink: 1; }
+
+/* v3 : légende, règles en cours, bandeau */
+.head-r { display: flex; align-items: center; gap: 4px; }
+.help-row { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.4; }
+.help-row > i { width: 14px; height: 14px; border-radius: 7px; flex: none; margin-top: 4px; }
+.help-row > svg { flex: none; color: var(--ink); }
+.help-row .tilde { font-size: 26px; line-height: 1; width: 22px; text-align: center; flex: none; }
+.help-row b { display: block; font-weight: 600; }
+.help-row span { display: block; color: var(--muted); }
+.cd-big.sm { font-size: 30px; }
+.note.news { background: #F7E3E8; }
+.wgrid .wtile:last-child:nth-child(3n+1) { grid-column: 2; }

@@ -76,9 +76,23 @@ export function todayInfo(today, starts, fallbackLen, periodLen) {
   const late = daysToNext <= 0;
   const phase = late ? 'late' : phaseOf(day, len, periodLen);
   return {
+    inPeriod: !late && day <= periodLen, periodLeft: periodLen - day,
     start, day, len, spread, phase, late, overdue, expectedToday, nextStart, daysToNext,
     low: Math.max(0, daysToNext - spread), high: daysToNext + spread,
   };
+}
+
+// Côté partenaire : règles en cours ? (calculé depuis le début partagé, reste juste d'un jour à l'autre)
+export function periodFrom(today, start, periodLen) {
+  const day = diffDays(start, today) + 1;
+  const inPeriod = day >= 1 && day <= periodLen;
+  return { day, inPeriod, left: inPeriod ? periodLen - day : 0, justEnded: day === periodLen + 1 };
+}
+// Phase du jour pour le partenaire (null si le cycle partagé est dépassé : on ne devine pas).
+export function phaseFrom(today, start, len, periodLen) {
+  const day = diffDays(start, today) + 1;
+  if (day < 1 || day > len) return null;
+  return { day, phase: phaseOf(day, len, periodLen), startsFertile: day === fertileRange(len)[0] };
 }
 
 // ---------- Calendrier ----------

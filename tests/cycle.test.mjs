@@ -111,3 +111,24 @@ test('countdownFrom : même logique que todayInfo', () => {
   assert.equal(j.daysToNext, i.daysToNext); assert.equal(j.low, i.low); assert.equal(j.high, i.high);
   assert.ok(c.countdownFrom('2026-12-29', '2026-12-29', 2).expectedToday);
 });
+
+test('periodFrom : règles en cours côté partenaire', () => {
+  const p = c.periodFrom('2026-12-07', '2026-12-06', 5);
+  assert.deepEqual([p.day, p.inPeriod, p.left, p.justEnded], [2, true, 3, false]);
+  assert.equal(c.periodFrom('2026-12-10', '2026-12-06', 5).left, 0);
+  assert.equal(c.periodFrom('2026-12-11', '2026-12-06', 5).justEnded, true);
+  assert.equal(c.periodFrom('2026-12-20', '2026-12-06', 5).inPeriod, false);
+});
+
+test('phaseFrom : phase partagée, null si cycle dépassé', () => {
+  assert.equal(c.phaseFrom('2026-12-07', '2026-12-06', 28, 5).phase, 'menstrual');
+  const f = c.phaseFrom('2026-12-15', '2026-12-06', 28, 5);   // jour 10 = début de la fenêtre
+  assert.deepEqual([f.phase, f.startsFertile], ['fertile', true]);
+  assert.equal(c.phaseFrom('2027-01-20', '2026-12-06', 28, 5), null);
+});
+
+test('todayInfo : inPeriod / periodLeft', () => {
+  const i = c.todayInfo('2026-12-07', ['2026-12-06'], 28, 5);
+  assert.deepEqual([i.inPeriod, i.periodLeft], [true, 3]);
+  assert.equal(c.todayInfo('2026-12-20', ['2026-12-06'], 28, 5).inPeriod, false);
+});

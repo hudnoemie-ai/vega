@@ -4,7 +4,7 @@ import { ic, logo } from './icons.js';
 import * as cy from './cycle.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
-import { WEATHER, WEATHER_BY_KEY, KNOW } from './weather.js';
+import { WEATHER, WEATHER_BY_KEY, tipOf, knowOf, PHASE_TEXT, PHASE_THEORY } from './weather.js';
 
 const { HORMONAL, SYMPTOMS, MOODS, FLOWS } = store;
 const $app = document.getElementById('app');
@@ -97,7 +97,7 @@ function viewContra() {
   return `<main class="screen" id="main"><div class="content">
     ${topbar(true, 2)}<h1 class="title" tabindex="-1" data-focus>Ta contraception</h1>
     <p class="muted">Elle change ce que Véga calcule et affiche.</p>${radioRows(ui.draft.contraception, 'pick-contra')}
-    <div class="note">${ic('info', 20)}<span>Avec une contraception hormonale (pilule, implant, patch, anneau, injection), Véga masque les phases naturelles et la fenêtre fertile.</span></div>
+    <div class="note">${ic('info', 20)}<span>Avec une contraception hormonale (pilule, implant, patch, anneau, injection), l’ovulation est en principe bloquée. Véga affiche quand même les phases, comme repère théorique pour tes émotions.</span></div>
     <div class="grow"></div>${btnFill('Terminer', 'finish')}
   </div></main>`;
 }
@@ -112,15 +112,14 @@ function viewPartnerJoin() {
 }
 
 /* ---------- Aujourd'hui (elle) ---------- */
-function dotColor(d, info, hormonal) {
+function dotColor(d, info) {
   if (d <= state.periodLen) return COL.coral;
-  if (hormonal) return COL.fol;
   if (d > info.len) return COL.lav;
   if (cy.isFertile(d, info.len)) return COL.teal;
   return d < cy.fertileRange(info.len)[0] ? COL.fol : COL.lav;
 }
 
-function ring(info, hormonal) {
+function ring(info) {
   const N = Math.max(info.len, info.day);
   const cur = Math.min(info.day, N);
   let dots = '';
@@ -130,10 +129,18 @@ function ring(info, hormonal) {
     if (d === cur) {
       const s = (v) => v.toFixed(1), q = 2.42, r = 11;
       dots += `<circle cx="${s(x)}" cy="${s(y)}" r="17" fill="${COL.ink}"/><path d="M${s(x)} ${s(y - r)}Q${s(x + q)} ${s(y - q)} ${s(x + r)} ${s(y)}Q${s(x + q)} ${s(y + q)} ${s(x)} ${s(y + r)}Q${s(x - q)} ${s(y + q)} ${s(x - r)} ${s(y)}Q${s(x - q)} ${s(y - q)} ${s(x)} ${s(y - r)}Z" fill="#fff"/>`;
-    } else dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${dotColor(d, info, hormonal)}"/>`;
+    } else dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${dotColor(d, info)}"/>`;
   }
   let center, label;
-  if (info.late) {
+  if (info.inPeriod) {
+    if (info.periodLeft > 0) {
+      center = `<text x="130" y="92" font-size="14">Règles en cours, fin dans</text><text x="130" y="160" font-size="76" font-weight="600">~${info.periodLeft}</text><text x="130" y="184" font-size="15">${plural(info.periodLeft, 'jour', 'jours')}</text>`;
+      label = `Règles en cours, fin dans environ ${info.periodLeft} jours.`;
+    } else {
+      center = `<text x="130" y="100" font-size="14">Règles en cours</text><text x="130" y="140" font-size="30" font-weight="600">dernier</text><text x="130" y="172" font-size="30" font-weight="600">jour prévu</text>`;
+      label = 'Règles en cours, dernier jour prévu.';
+    }
+  } else if (info.late) {
     if (info.expectedToday) {
       center = `<text x="130" y="100" font-size="14">Règles</text><text x="130" y="140" font-size="30" font-weight="600">attendues</text><text x="130" y="172" font-size="30" font-weight="600">aujourd’hui</text>`;
       label = 'Règles attendues aujourd’hui.';
@@ -156,18 +163,19 @@ function viewToday() {
   const t = todayStr();
   const hormonal = HORMONAL.includes(state.contraception);
   const info = cy.todayInfo(t, state.periods, state.cycleLen, state.periodLen);
-  const head = `<header class="apphead"><span class="brand">${logo(28)}véga</span><span class="muted small">${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>`;
+  const head = `<header class="apphead"><span class="brand">${logo(28)}véga</span><span class="head-r"><span class="muted small">${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })}</span><button type="button" class="icon-btn" data-act="open-help" aria-label="Comprendre cet écran">${ic('help', 22)}</button></span></header>`;
   const btns = `${btnFill(`${ic('flux', 18, '#fff')}Noter mes règles`, 'open-period')}${btnLine('Noter ma journée', 'open-day', `data-date="${t}"`)}`;
   if (!info) return `<main class="screen" id="main"><div class="content">${head}<h1 class="title" tabindex="-1" data-focus>Aujourd’hui</h1><div class="card"><p>Note le début de tes dernières règles pour commencer.</p></div><div class="grow"></div>${btns}</div>${tabbar('today')}</main>`;
-  const title = info.late ? `Jour ${info.day} · règles attendues` : hormonal ? `Jour ${info.day} du cycle` : `Jour ${info.day} · ${cy.PHASE_LABEL[info.phase]}`;
-  const leg = hormonal ? legend([['Règles (estimées)', COL.coral], ['Autres jours', COL.fol]])
-    : legend([['Règles', COL.coral], ['Folliculaire', COL.fol], ['Fertile (estimé)', COL.teal], ['Lutéale', COL.lav]]);
-  const hint = hormonal ? 'Sous contraception hormonale, les phases naturelles et la fenêtre fertile ne sont pas affichées.'
-    : `Estimation d’après un cycle de ${info.len} jours. Plus tu notes de cycles, plus la fourchette se resserre.`;
-  const tag = hormonal ? `<div class="tag">Contraception : ${CONTRA_NAME[state.contraception].toLowerCase()}</div>` : '';
+  const fertLabel = hormonal ? 'Fertile (théorique)' : 'Fertile (estimé)';
+  const title = info.late ? `Jour ${info.day} · règles attendues` : `Jour ${info.day} · ${cy.PHASE_LABEL[info.phase]}`;
+  const leg = legend([['Règles', COL.coral], ['Folliculaire', COL.fol], [fertLabel, COL.teal], ['Lutéale', COL.lav]]);
+  const next = info.inPeriod ? `Prochaines règles dans ~${info.daysToNext} jours (entre ${info.low} et ${info.high}). ` : '';
+  const hint = next + (hormonal ? 'Avec ton implant, ces phases sont théoriques : l’ovulation est en principe bloquée. C’est un repère pour tes émotions.'
+    : `Estimation d’après un cycle de ${info.len} jours. Plus tu notes de cycles, plus la fourchette se resserre.`);
+  const tag = hormonal ? `<div class="tag">Contraception : ${CONTRA_NAME[state.contraception].toLowerCase()} · phases théoriques</div>` : '';
   const w = state.weather.date === t && state.weather.key ? WEATHER_BY_KEY[state.weather.key] : null;
   const wline = w ? `<div class="tag">${ic(w.key, 16)} Météo du jour : ${w.label}</div>` : '';
-  return `<main class="screen" id="main"><div class="content">${head}${tag}${ring(info, hormonal)}
+  return `<main class="screen" id="main"><div class="content">${head}${tag}${ring(info)}
     <h1 class="today-title" tabindex="-1" data-focus>${title}</h1>${wline}${leg}
     <p class="center muted small hint">${hint}</p><div class="grow"></div>${btns}</div>${tabbar('today')}</main>`;
 }
@@ -182,17 +190,17 @@ function viewCal() {
   const grid = cells.map(({ date, inMonth }) => {
     const k = kinds.get(date) || {}, e = state.days[date];
     const cls = ['cell', inMonth ? '' : 'out', date === t ? 'today' : '', k.period ? 'period' : '', !k.period && k.predPeriod ? 'pred' : '',
-      !hormonal && !k.period && k.fertile ? 'fert' : '', !hormonal && !k.period && !k.predPeriod && k.predFertile ? 'pfert' : ''].filter(Boolean).join(' ');
+      !k.period && k.fertile ? 'fert' : '', !k.period && !k.predPeriod && k.predFertile ? 'pfert' : ''].filter(Boolean).join(' ');
     const dot = e && (e.symptoms.length || e.mood || e.note) ? `<i class="dot${e.symptoms.includes('migraine') ? ' mig' : ''}"></i>` : '';
     const d = Number(date.slice(8));
-    const desc = [fmt(date, { day: 'numeric', month: 'long' }), k.period ? 'règles' : k.predPeriod ? 'règles prévues' : '', !hormonal && (k.fertile || k.predFertile) ? 'fenêtre fertile estimée' : '', e ? 'journée notée' : ''].filter(Boolean).join(', ');
+    const desc = [fmt(date, { day: 'numeric', month: 'long' }), k.period ? 'règles' : k.predPeriod ? 'règles prévues' : '', k.fertile || k.predFertile ? (hormonal ? 'fenêtre fertile théorique' : 'fenêtre fertile estimée') : '', e ? 'journée notée' : ''].filter(Boolean).join(', ');
     return `<button type="button" class="${cls}" data-act="open-day" data-date="${date}" aria-label="${desc}">${d}${dot}</button>`;
   }).join('');
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const month = Object.entries(state.days).filter(([d]) => d.startsWith(prefix));
   const count = (key) => month.filter(([, e]) => e.symptoms.includes(key)).length;
   const stat = (n, one, many) => `<div class="stat"><b>${n}</b><span>${plural(n, one, many)}</span></div>`;
-  const leg = legend([['Règles', COL.coral], ['Prévues', '#fff'], ...(hormonal ? [] : [['Fertile (estimé)', COL.teal]]), ['Journée notée', COL.ink]]);
+  const leg = legend([['Règles', COL.coral], ['Prévues', '#fff'], ['Fertile (' + (hormonal ? 'théorique' : 'estimé') + ')', COL.teal], ['Journée notée', COL.ink]]);
   return `<main class="screen" id="main"><div class="content">
     <div class="cal-head"><button type="button" class="icon-btn" data-act="cal-prev" aria-label="Mois précédent">${ic('chevl', 22)}</button>
       <h1 class="cal-title" tabindex="-1" data-focus>${label}</h1><button type="button" class="icon-btn" data-act="cal-next" aria-label="Mois suivant">${ic('chev', 22)}</button></div>
@@ -211,7 +219,8 @@ function buildCard() {
   return {
     v: 1, name: firstName(), date: t,
     weather: sh.weather && state.weather.date === t && state.weather.key ? { key: state.weather.key, date: t } : null,
-    countdown: sh.countdown && info ? { nextStart: info.nextStart, spread: info.spread } : null,
+    countdown: sh.countdown && info ? { nextStart: info.nextStart, spread: info.spread, start: info.start, periodLen: state.periodLen } : null,
+    phase: sh.phase && info && !info.late ? { start: info.start, len: info.len, periodLen: state.periodLen, theory: HORMONAL.includes(state.contraception) } : null,
     words: sh.words, gesture: sh.gesture,
   };
 }
@@ -221,18 +230,28 @@ function cardView(card, today) {
   if (!card) return `<div class="card"><p class="muted">Pas encore de carte partagée.</p></div>`;
   const parts = [];
   const w = card.weather && card.weather.date === today ? WEATHER_BY_KEY[card.weather.key] : null;
-  if (w) parts.push(`<div class="card wcard"><span class="wbig" style="color:${w.color}">${ic(w.key, 46)}</span><div><div class="label">${w.label}</div><p>${esc(w.tip)}</p></div></div>`);
+  if (w) parts.push(`<div class="card wcard"><span class="wbig" style="color:${w.color}">${ic(w.key, 46)}</span><div><div class="label">${w.label}</div><p>${esc(tipOf(w, today))}</p></div></div>`);
   else if (card.weather !== undefined) parts.push(`<div class="card"><p class="muted">Pas de météo partagée aujourd’hui.</p></div>`);
-  if (card.countdown) {
-    const c = cy.countdownFrom(today, card.countdown.nextStart, card.countdown.spread);
-    let big, sub;
-    if (c.late) { big = c.expectedToday ? 'Attendues<br>aujourd’hui' : `Depuis<br>${c.overdue} ${plural(c.overdue, 'jour', 'jours')}`; sub = c.expectedToday ? 'Elles peuvent arriver d’un moment à l’autre.' : 'Un retard de quelques jours est courant.'; }
+  const cdn = card.countdown;
+  const per = cdn && cy.isDateStr(cdn.start) && Number.isInteger(cdn.periodLen) ? cy.periodFrom(today, cdn.start, cdn.periodLen) : null;
+  const ph = card.phase && cy.isDateStr(card.phase.start) && Number.isInteger(card.phase.len) && Number.isInteger(card.phase.periodLen) ? cy.phaseFrom(today, card.phase.start, card.phase.len, card.phase.periodLen) : null;
+  const news = per && per.day === 1 ? 'Ses règles ont commencé aujourd’hui.' : per && per.day === 2 ? 'Ses règles ont commencé hier.'
+    : per && per.justEnded ? 'Ses règles sont normalement finies.' : ph && ph.startsFertile ? 'Elle entre dans la période d’ovulation.' : '';
+  if (news) parts.unshift(`<div class="note news">${ic('info', 20)}<span><b>${news}</b></span></div>`);
+  if (cdn) {
+    const c = cy.countdownFrom(today, cdn.nextStart, cdn.spread);
+    let big, sub, lab = 'Ses règles dans';
+    if (per && per.inPeriod) {
+      lab = 'Ses règles'; big = 'En cours';
+      sub = `Jour ${per.day} · ${per.left === 0 ? 'fin prévue aujourd’hui' : `fin dans ~${per.left} ${plural(per.left, 'jour', 'jours')}`}.`;
+    } else if (c.late) { big = c.expectedToday ? 'Attendues<br>aujourd’hui' : `Depuis<br>${c.overdue} ${plural(c.overdue, 'jour', 'jours')}`; sub = c.expectedToday ? 'Elles peuvent arriver d’un moment à l’autre.' : 'Un retard de quelques jours est courant.'; }
     else { big = `~${c.daysToNext}<small> ${plural(c.daysToNext, 'jour', 'jours')}</small>`; sub = c.low === 0 ? `Plutôt d’ici ${c.high} jours.` : `Entre ${c.low} et ${c.high} jours.`; }
-    parts.push(`<div class="card cd"><span class="cd-star">${logo(46, COL.ink, COL.coral)}</span><div><div class="label">Ses règles dans</div><div class="cd-big">${big}</div><p class="muted small">${sub}</p></div></div>`);
+    parts.push(`<div class="card cd"><span class="cd-star">${logo(46, COL.ink, COL.coral)}</span><div><div class="label">${lab}</div><div class="cd-big${per && per.inPeriod ? ' sm' : ''}">${big}</div><p class="muted small">${sub}</p></div></div>`);
   }
+  if (ph) parts.push(`<div class="card"><div class="label">Où elle en est</div><p>${PHASE_TEXT[ph.phase]}</p>${card.phase.theory ? `<p class="muted small">${PHASE_THEORY}</p>` : ''}</div>`);
   if (card.words) parts.push(`<div class="card"><div class="label">Ce qui l’aide</div><p>${esc(card.words)}</p></div>`);
   if (card.gesture) parts.push(`<div class="card"><div class="label">Un geste qui lui ferait du bien</div><p>${esc(card.gesture)}</p></div>`);
-  parts.push(`<div class="note">${ic('info', 20)}<span><b>À savoir.</b> ${KNOW}</span></div>`);
+  parts.push(`<div class="note">${ic('info', 20)}<span><b>À savoir.</b> ${knowOf(today)}</span></div>`);
   return parts.join('');
 }
 
@@ -254,8 +273,8 @@ function viewDuo() {
     : `<p class="muted">Aucun lien pour l’instant.</p>${btnLine('Inviter mon partenaire', 'invite', ui.busy ? 'disabled' : '')}`;
   return `<main class="screen" id="main"><div class="content"><h1 class="title" tabindex="-1" data-focus>Duo</h1>
     <div class="card"><div class="label">Ma météo du jour</div><p class="muted small">C’est toi qui choisis. Jamais déduite.</p>${suggest}<div class="wgrid">${tiles}</div></div>
-    <div class="card"><div class="label">Ce qu’il ou elle voit</div><p class="muted small">Jamais ton journal, tes notes, ni ta fenêtre fertile.</p>
-      ${switchRow('Compte à rebours', sh.countdown, 'countdown', '« Règles dans ~8 jours »')}${switchRow('Ma météo', sh.weather, 'weather', 'Seulement le jour où tu la choisis')}
+    <div class="card"><div class="label">Ce qu’il ou elle voit</div><p class="muted small">Jamais ton journal, tes notes, ni tes dates de fertilité.</p>
+      ${switchRow('Compte à rebours', sh.countdown, 'countdown', '« Règles dans ~8 jours »')}${switchRow('Ma météo', sh.weather, 'weather', 'Seulement le jour où tu la choisis')}${switchRow('Ma phase du cycle', sh.phase, 'phase', 'Un texte doux, jamais de dates de fertilité')}
       <label class="label" for="words">Ce qui m’aide (mes mots)</label><textarea id="words" rows="2" maxlength="200" placeholder="Ex. Un thé, du calme, pas de questions.">${esc(sh.words)}</textarea>
       <label class="label" for="gesture">Un geste qui me ferait du bien</label><div class="field"><input id="gesture" type="text" maxlength="100" value="${esc(sh.gesture)}" placeholder="Ex. Un massage du dos"></div></div>
     <div class="card"><div class="label">Aperçu de sa vue</div>${cardView(buildCard(), t)}</div>
@@ -327,6 +346,17 @@ function sheetHtml() {
       <label class="label" for="day-note">Note (reste privée)</label><textarea id="day-note" rows="2" maxlength="500">${esc(d.note)}</textarea>
       ${isStart ? `<p class="muted small">${ic('flux', 14)} Premier jour de tes règles.</p>` : `<button type="button" class="switch-row" role="switch" aria-checked="${!!d.firstDay}" data-act="d-first"><span class="sw-l">C’est le premier jour de mes règles</span><span class="sw${d.firstDay ? ' on' : ''}"><i></i></span></button>`}
       ${btnFill('Enregistrer', 'save-day')}${btnLine('Annuler', 'close-sheet')}`;
+  } else if (s.type === 'help') {
+    const hormonal = HORMONAL.includes(state.contraception);
+    const row = (c, t, d) => `<div class="help-row"><i style="background:${c}"></i><div><b>${t}</b><span>${d}</span></div></div>`;
+    inner = `<h2 id="sheet-t" class="sheet-title">Comment lire cet écran</h2>
+      <div class="help-row"><b class="tilde">~</b><div><b>Environ</b><span>Une date de règles ne se prévoit jamais au jour près. « ~27 jours, entre 25 et 29 » veut dire : probablement dans 27 jours, mais entre 25 et 29.</span></div></div>
+      <div class="help-row">${ic('today', 22)}<div><b>Le rond</b><span>Ton cycle, un point par jour. L’étoile, c’est aujourd’hui.</span></div></div>
+      ${row(COL.coral, 'Règles', 'Du premier jour jusqu’à la fin des saignements.')}
+      ${row(COL.fol, 'Folliculaire', 'Après les règles : le corps se prépare à ovuler, l’énergie remonte souvent.')}
+      ${row(COL.teal, hormonal ? 'Fertile (théorique)' : 'Fertile (estimé)', hormonal ? 'Autour de l’ovulation. Avec ton implant, elle est en principe bloquée : c’est un repère, pas une réalité.' : 'Les jours autour de l’ovulation, où une grossesse est possible. Estimation, pas une certitude.')}
+      ${row(COL.lav, 'Lutéale', 'Après l’ovulation jusqu’aux règles : fatigue et émotions parfois plus vives.')}
+      ${btnFill('Compris', 'close-sheet')}`;
   } else if (s.type === 'edit') {
     if (s.field === 'contraception') inner = `<h2 id="sheet-t" class="sheet-title">Contraception</h2>${radioRows(s.value, 'edit-contra')}${btnFill('Enregistrer', 'save-edit')}${btnLine('Annuler', 'close-sheet')}`;
     else inner = `<h2 id="sheet-t" class="sheet-title">${s.field === 'cycleLen' ? 'Durée du cycle' : 'Durée des règles'}</h2>${stepper(s.field, s.value, 'jours', s.field === 'cycleLen' ? 21 : 2, s.field === 'cycleLen' ? 45 : 10)}${btnFill('Enregistrer', 'save-edit')}${btnLine('Annuler', 'close-sheet')}`;
@@ -456,6 +486,7 @@ const actions = {
   tab(el) { ui.tab = el.dataset.tab; render(); if (ui.tab === 'duo' && ui.user) loadLinks().then(() => ui.tab === 'duo' && render({ focus: false })); if (ui.tab === 'today' && isPartner()) refresh(); },
   'cal-prev'() { const c = ui.cal; ui.cal = c.m === 0 ? { y: c.y - 1, m: 11 } : { y: c.y, m: c.m - 1 }; render(); },
   'cal-next'() { const c = ui.cal; ui.cal = c.m === 11 ? { y: c.y + 1, m: 0 } : { y: c.y, m: c.m + 1 }; render(); },
+  'open-help'() { ui.sheet = { type: 'help' }; render(); },
   'open-period'() { ui.sheet = { type: 'period' }; render(); },
   'open-day'(el) {
     const date = el.dataset.date;
