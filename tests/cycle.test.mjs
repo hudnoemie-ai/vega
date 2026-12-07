@@ -36,15 +36,15 @@ test('moyenne : repli sur la valeur déclarée avec moins de 2 écarts', () => {
 test('moyenne : utilise les vrais cycles et ignore les écarts aberrants', () => {
   const s = ['2026-06-01', '2026-06-31'.replace('06-31', '07-01'), '2026-07-31', '2026-08-30'];
   assert.equal(c.avgCycleLen(s, 28), 30);
-  assert.equal(c.avgCycleLen(['2026-01-01', '2026-01-08', '2026-02-05', '2026-03-05'], 28), 28); // 7 jours ignoré
+  assert.equal(c.avgCycleLen(['2026-01-01', '2026-01-03', '2026-02-05'], 28), 28); // 2 jours : même saignement, ignoré
 });
 
-test('fourchette : ±2 minimum, jamais plus de ±5', () => {
+test('fourchette : ±2 minimum, jamais plus de ±12', () => {
   assert.equal(c.spreadDays(['2026-10-01']), 2);
   assert.equal(c.spreadDays(['2026-08-01', '2026-08-29', '2026-09-26', '2026-10-24']), 2); // cycles réguliers
   const irregular = ['2026-01-01', '2026-01-23', '2026-03-01', '2026-03-25', '2026-05-05'];
   const s = c.spreadDays(irregular);
-  assert.ok(s >= 3 && s <= 5, `spread=${s}`);
+  assert.ok(s >= 3 && s <= c.MAX_SPREAD, `spread=${s}`);
 });
 
 test('todayInfo : rien avant la première règle', () => {
@@ -131,4 +131,18 @@ test('todayInfo : inPeriod / periodLeft', () => {
   const i = c.todayInfo('2026-12-07', ['2026-12-06'], 28, 5);
   assert.deepEqual([i.inPeriod, i.periodLeft], [true, 3]);
   assert.equal(c.todayInfo('2026-12-20', ['2026-12-06'], 28, 5).inPeriod, false);
+});
+
+test('cycles irréguliers : tous les écarts comptent, fourchette élargie', () => {
+  const starts = ['2026-02-21','2026-03-07','2026-04-05','2026-05-03','2026-05-29','2026-06-10','2026-07-12','2026-07-23','2026-08-30','2026-10-23','2026-11-22','2026-12-06'];
+  assert.equal(c.avgCycleLen(starts, 28), 30);
+  const s = c.spreadDays(starts);
+  assert.ok(s > 5 && s <= c.MAX_SPREAD, `spread=${s}`);
+});
+
+test('parseDates : JJ/MM avec année déduite, doublons et erreurs', () => {
+  const r = c.parseDates('21/02\n07/03, 06/12/2026 06/12 abc 31/02 2026-10-23', '2026-12-07');
+  assert.deepEqual(r.dates, ['2026-02-21', '2026-03-07', '2026-10-23', '2026-12-06']);
+  assert.deepEqual(r.bad, ['abc', '31/02']);
+  assert.deepEqual(c.parseDates('15/12', '2026-12-07').dates, ['2025-12-15']); // futur → année précédente
 });

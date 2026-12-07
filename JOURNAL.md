@@ -20,6 +20,11 @@ PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son
 - Interrupteur « Ma phase du cycle » (coupé par défaut) : texte doux pour le partenaire. Bandeau « règles commencées / finies / ovulation » à l'ouverture.
 - Pas encore : vraies notifications push (serveur + clés VAPID + activation chez lui). Cache `vega-v3`.
 
+## Version 4 (7 déc.)
+- Cycles irréguliers : tous les écarts de 4 à 120 jours comptent (plus de filtre 18–60), moyenne bornée 15–60, fourchette jusqu'à ±12 avec message « très irréguliers ». Décision de Noemi : l'appli s'adapte, elle ne trie pas les vraies/fausses règles.
+- Réglages > « Importer mon historique » : colle des dates JJ/MM ou JJ/MM/AAAA (année déduite), doublons ignorés. Aucune donnée perso dans le dépôt (public).
+- Cache `vega-v4`.
+
 ## Choix techniques
 - HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
 - Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).

@@ -169,7 +169,8 @@ function viewToday() {
   const fertLabel = hormonal ? 'Fertile (théorique)' : 'Fertile (estimé)';
   const title = info.late ? `Jour ${info.day} · règles attendues` : `Jour ${info.day} · ${cy.PHASE_LABEL[info.phase]}`;
   const leg = legend([['Règles', COL.coral], ['Folliculaire', COL.fol], [fertLabel, COL.teal], ['Lutéale', COL.lav]]);
-  const next = info.inPeriod ? `Prochaines règles dans ~${info.daysToNext} jours (entre ${info.low} et ${info.high}). ` : '';
+  const irr = info.spread >= 6 ? 'Tes cycles sont très irréguliers : la fourchette est large, c’est normal. Véga s’adapte à ce que tu notes. ' : '';
+  const next = irr + (info.inPeriod ? `Prochaines règles dans ~${info.daysToNext} jours (entre ${info.low} et ${info.high}). ` : '');
   const hint = next + (hormonal ? 'Avec ton implant, ces phases sont théoriques : l’ovulation est en principe bloquée. C’est un repère pour tes émotions.'
     : `Estimation d’après un cycle de ${info.len} jours. Plus tu notes de cycles, plus la fourchette se resserre.`);
   const tag = hormonal ? `<div class="tag">Contraception : ${CONTRA_NAME[state.contraception].toLowerCase()} · phases théoriques</div>` : '';
@@ -308,6 +309,7 @@ function viewSettings() {
     <div class="group"><div class="gtitle">Mon cycle</div><div class="card flush">
       ${row('Contraception', CONTRA_NAME[state.contraception], 'edit', 'data-field="contraception"')}${row('Durée du cycle', state.cycleLen + ' jours', 'edit', 'data-field="cycleLen"')}${row('Durée des règles', state.periodLen + ' jours', 'edit', 'data-field="periodLen"')}</div></div>
     <div class="group"><div class="gtitle">Mes données</div><div class="card flush">
+      ${row('Importer mon historique', '', 'open-import')}
       ${row(`${ic('print', 20)} Exporter mon journal (PDF)`, '', 'export')}
       <div class="row"><button type="button" class="danger" data-act="wipe">${ic('trash', 20, COL.coral)}Effacer toutes mes données</button></div></div></div>
     <div class="group"><div class="gtitle">À propos</div><div class="card flush"><div class="row"><span>Véga</span><span class="muted">version 1</span></div></div></div></div>${tabbar('sett')}</main>`;
@@ -346,6 +348,11 @@ function sheetHtml() {
       <label class="label" for="day-note">Note (reste privée)</label><textarea id="day-note" rows="2" maxlength="500">${esc(d.note)}</textarea>
       ${isStart ? `<p class="muted small">${ic('flux', 14)} Premier jour de tes règles.</p>` : `<button type="button" class="switch-row" role="switch" aria-checked="${!!d.firstDay}" data-act="d-first"><span class="sw-l">C’est le premier jour de mes règles</span><span class="sw${d.firstDay ? ' on' : ''}"><i></i></span></button>`}
       ${btnFill('Enregistrer', 'save-day')}${btnLine('Annuler', 'close-sheet')}`;
+  } else if (s.type === 'import') {
+    inner = `<h2 id="sheet-t" class="sheet-title">Importer mon historique</h2>
+      <p class="muted small">Colle les dates de premier jour de tes règles, une par ligne : 21/02, 07/03/2026… Les dates déjà notées sont ignorées.</p>
+      <textarea id="imp-text" rows="8" aria-label="Dates à importer" placeholder="21/02&#10;07/03&#10;05/04"></textarea>
+      ${btnFill('Importer', 'do-import')}${btnLine('Annuler', 'close-sheet')}`;
   } else if (s.type === 'help') {
     const hormonal = HORMONAL.includes(state.contraception);
     const row = (c, t, d) => `<div class="help-row"><i style="background:${c}"></i><div><b>${t}</b><span>${d}</span></div></div>`;
@@ -486,6 +493,16 @@ const actions = {
   tab(el) { ui.tab = el.dataset.tab; render(); if (ui.tab === 'duo' && ui.user) loadLinks().then(() => ui.tab === 'duo' && render({ focus: false })); if (ui.tab === 'today' && isPartner()) refresh(); },
   'cal-prev'() { const c = ui.cal; ui.cal = c.m === 0 ? { y: c.y - 1, m: 11 } : { y: c.y, m: c.m - 1 }; render(); },
   'cal-next'() { const c = ui.cal; ui.cal = c.m === 11 ? { y: c.y + 1, m: 0 } : { y: c.y, m: c.m + 1 }; render(); },
+  'open-import'() { ui.sheet = { type: 'import' }; render(); },
+  'do-import'() {
+    const { dates, bad } = cy.parseDates($app.querySelector('#imp-text')?.value || '', todayStr());
+    if (!dates.length) { toast(bad.length ? 'Aucune date reconnue. Exemple : 21/02' : 'Colle d’abord tes dates.'); return; }
+    const before = new Set(state.periods);
+    const fresh = dates.filter((d) => !before.has(d));
+    state.periods = [...new Set([...state.periods, ...dates])].sort();
+    ui.sheet = null; persist(); render({ focus: false });
+    toast(`${fresh.length} ${plural(fresh.length, 'date ajoutée', 'dates ajoutées')}${dates.length - fresh.length ? `, ${dates.length - fresh.length} déjà là` : ''}${bad.length ? `, ${bad.length} non reconnue${bad.length > 1 ? 's' : ''}` : ''}.`);
+  },
   'open-help'() { ui.sheet = { type: 'help' }; render(); },
   'open-period'() { ui.sheet = { type: 'period' }; render(); },
   'open-day'(el) {

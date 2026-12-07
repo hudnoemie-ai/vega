@@ -11,14 +11,17 @@ export const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); r
 export const isDateStr = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && toStr(parse(s)) === s;
 
 export const MIN_SPREAD = 2;   // une prévision n'est jamais plus précise que ± 2 jours
-export const MAX_SPREAD = 5;
+export const MAX_SPREAD = 12; // cycles très irréguliers (implant…) : on élargit la fourchette au lieu de la cacher
+export const MIN_GAP = 4;      // moins de 4 jours : même saignement noté deux fois
+export const MAX_GAP = 120;    // au-delà : des règles n'ont probablement pas été notées
 
-// Écarts plausibles (18 à 60 jours) entre deux débuts de règles consécutifs.
+// Écarts entre deux débuts de règles consécutifs. Tous comptent (cycles courts ou longs inclus) :
+// Véga s'adapte à ton cycle réel, il ne le force pas dans une norme.
 export function gapsOf(starts) {
   const gaps = [];
   for (let i = 1; i < starts.length; i++) {
     const g = diffDays(starts[i - 1], starts[i]);
-    if (g >= 18 && g <= 60) gaps.push(g);
+    if (g >= MIN_GAP && g <= MAX_GAP) gaps.push(g);
   }
   return gaps.slice(-6);
 }
@@ -27,7 +30,7 @@ export function gapsOf(starts) {
 export function avgCycleLen(starts, fallback) {
   const gaps = gapsOf(starts);
   if (gaps.length < 2) return fallback;
-  return Math.min(45, Math.max(20, Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)));
+  return Math.min(60, Math.max(15, Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)));
 }
 
 // Marge d'erreur (± jours) : écart-type des derniers cycles, entre 2 et 5. Moins de 3 cycles : 2.
@@ -95,6 +98,25 @@ export function phaseFrom(today, start, len, periodLen) {
   return { day, phase: phaseOf(day, len, periodLen), startsFertile: day === fertileRange(len)[0] };
 }
 
+// Import d'historique : lit des dates JJ/MM/AAAA, JJ/MM/AA, JJ/MM (année déduite : la plus récente
+// qui ne soit pas dans le futur) ou AAAA-MM-JJ, séparées par des espaces, virgules ou retours à la ligne.
+export function parseDates(text, today) {
+  const dates = [], bad = [];
+  const ty = Number(today.slice(0, 4));
+  for (const tok of String(text).split(/[\s,;]+/).filter(Boolean)) {
+    let m, y, mo, d;
+    if ((m = tok.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = tok.match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?$/))) {
+      d = +m[1]; mo = +m[2];
+      if (m[3]) y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+      else { y = ty; if (`${y}-${pad(mo)}-${pad(d)}` > today) y -= 1; }
+    } else { bad.push(tok); continue; }
+    const s = `${y}-${pad(mo)}-${pad(d)}`;
+    if (!isDateStr(s) || s > today || diffDays(s, today) > 365 * 5) bad.push(tok); else dates.push(s);
+  }
+  return { dates: [...new Set(dates)].sort(), bad };
+}
+
 // ---------- Calendrier ----------
 // Pour chaque jour entre `from` et `to` : règles notées, règles prévues, fenêtre fertile (estimée).
 // Les règles notées viennent des débuts saisis ; le reste est une estimation (jamais présentée comme sûre).
@@ -106,7 +128,7 @@ export function calendarKinds(starts, fallbackLen, periodLen, from, to) {
   starts.forEach((s, i) => {
     const next = starts[i + 1];
     const gap = next ? diffDays(s, next) : null;
-    const cl = gap && gap >= 18 && gap <= 60 ? gap : len;
+    const cl = gap && gap >= MIN_GAP && gap <= MAX_GAP ? gap : len;
     const pl = gap ? Math.min(periodLen, gap) : periodLen;
     span(s, pl, 'period');
     if (next) { const [a, b] = fertileRange(cl); span(addDays(s, a - 1), b - a + 1, 'fertile'); }
