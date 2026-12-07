@@ -1,7 +1,7 @@
 # Véga : journal du projet
 
 ## Objectif
-PWA de suivi de cycle pour Noemi et Samuel. Noemi note ses règles ; Samuel verra plus tard une « carte » choisie par elle (météo, compte à rebours en fourchette, ses mots). Tout reste sur le téléphone, sans compte.
+PWA de suivi de cycle pour un couple. Elle note ses règles ; son partenaire verra plus tard une « carte » choisie par elle (météo, compte à rebours en fourchette, ses mots). Tout reste sur le téléphone, sans compte.
 
 ## État actuel : étape 1 (squelette) terminée, testée en local
 - Premier lancement : Bienvenue, Tes dates, Contraception.
@@ -35,7 +35,7 @@ PWA de suivi de cycle pour Noemi et Samuel. Noemi note ses règles ; Samuel verr
 - Pas encore de modification des réglages (étape 5).
 
 ## Prochaine étape
-Étape 2 : saisie de la journée + Calendrier (mois, règles et estimation). Avant : tester l'étape 1 sur ton téléphone (hébergement à décider avec Noemi).
+Étape 2 : saisie de la journée + Calendrier (mois, règles et estimation). Avant : tester l'étape 1 sur ton téléphone (hébergement à décider avec la propriétaire).
 
 ## Plus tard
 Étape 3 prédictions affinées + contraception ; étape 4 météo + carte pour Samuel ; étape 5 réglages, export PDF, synchro chiffrée de la carte.
