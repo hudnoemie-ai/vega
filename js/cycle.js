@@ -80,3 +80,56 @@ export function todayInfo(today, starts, fallbackLen, periodLen) {
     low: Math.max(0, daysToNext - spread), high: daysToNext + spread,
   };
 }
+
+// ---------- Calendrier ----------
+// Pour chaque jour entre `from` et `to` : règles notées, règles prévues, fenêtre fertile (estimée).
+// Les règles notées viennent des débuts saisis ; le reste est une estimation (jamais présentée comme sûre).
+export function calendarKinds(starts, fallbackLen, periodLen, from, to) {
+  const len = avgCycleLen(starts, fallbackLen);
+  const kinds = new Map();
+  const mark = (d, k) => { if (d >= from && d <= to) { const v = kinds.get(d) || {}; v[k] = true; kinds.set(d, v); } };
+  const span = (start, n, k) => { for (let i = 0; i < n; i++) mark(addDays(start, i), k); };
+  starts.forEach((s, i) => {
+    const next = starts[i + 1];
+    const gap = next ? diffDays(s, next) : null;
+    const cl = gap && gap >= 18 && gap <= 60 ? gap : len;
+    const pl = gap ? Math.min(periodLen, gap) : periodLen;
+    span(s, pl, 'period');
+    if (next) { const [a, b] = fertileRange(cl); span(addDays(s, a - 1), b - a + 1, 'fertile'); }
+  });
+  if (starts.length) {
+    const last = starts[starts.length - 1];
+    const [a, b] = fertileRange(len);
+    span(addDays(last, a - 1), b - a + 1, 'fertile');
+    for (let k = 1; k <= 14; k++) {
+      const ns = addDays(last, k * len);
+      if (ns > to) break;
+      span(ns, periodLen, 'predPeriod');
+      span(addDays(ns, a - 1), b - a + 1, 'predFertile');
+    }
+  }
+  return kinds;
+}
+
+// Pour la vue partenaire : même calcul que todayInfo, mais à partir de la date des prochaines règles.
+export function countdownFrom(today, nextStart, spread) {
+  const daysToNext = diffDays(today, nextStart);
+  return {
+    daysToNext, late: daysToNext <= 0, expectedToday: daysToNext === 0, overdue: daysToNext < 0 ? -daysToNext : 0,
+    low: Math.max(0, daysToNext - spread), high: daysToNext + spread,
+  };
+}
+
+// Jours du mois (grille commençant le lundi) : renvoie [{date, inMonth}] par semaines complètes.
+export function monthGrid(year, month0) {
+  const first = new Date(year, month0, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const start = new Date(year, month0, 1 - lead);
+  const cells = [];
+  const total = Math.ceil((lead + new Date(year, month0 + 1, 0).getDate()) / 7) * 7;
+  for (let i = 0; i < total; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    cells.push({ date: toStr(d), inMonth: d.getMonth() === month0 });
+  }
+  return cells;
+}

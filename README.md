@@ -10,7 +10,7 @@ puis ouvrir http://localhost:8123
 
 ## Tests
 ```
-node --test tests/cycle.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Icônes

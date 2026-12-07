@@ -84,3 +84,30 @@ test('todayInfo : nouvelles règles notées, le cycle repart à 1', () => {
   const i = c.todayInfo('2027-01-02', ['2026-12-01', '2026-12-31'], 28, 5);
   assert.equal(i.day, 3); assert.equal(i.phase, 'menstrual'); assert.ok(!i.late);
 });
+
+test('calendrier : règles notées, prévues et fenêtre fertile (28 j, début 29/11)', () => {
+  const k = c.calendarKinds(['2026-11-29'], 28, 5, '2026-11-29', '2027-02-01');
+  const days = (key) => [...k.entries()].filter(([, v]) => v[key]).map(([d]) => d);
+  assert.deepEqual(days('period'), ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03']);
+  assert.equal(days('fertile')[0], '2026-12-08'); assert.equal(days('fertile').at(-1), '2026-12-14');
+  assert.equal(days('predPeriod')[0], '2026-12-27'); assert.equal(days('predPeriod')[5], '2027-01-24');
+});
+
+test('calendrier : un cycle passé utilise sa vraie durée', () => {
+  const k = c.calendarKinds(['2026-10-01', '2026-11-05'], 28, 5, '2026-10-01', '2026-11-30');
+  const fert = [...k.entries()].filter(([, v]) => v.fertile).map(([d]) => d);
+  assert.equal(fert[0], c.addDays('2026-10-01', c.fertileRange(35)[0] - 1));
+});
+
+test('monthGrid : semaines complètes, lundi en premier', () => {
+  const g = c.monthGrid(2026, 11);
+  assert.equal(g.length % 7, 0); assert.equal(g[0].date, '2026-11-30'); assert.ok(!g[0].inMonth);
+  assert.equal(g.filter((x) => x.inMonth).length, 31);
+});
+
+test('countdownFrom : même logique que todayInfo', () => {
+  const i = c.todayInfo('2026-12-21', ['2026-12-01'], 28, 5);
+  const j = c.countdownFrom('2026-12-21', i.nextStart, i.spread);
+  assert.equal(j.daysToNext, i.daysToNext); assert.equal(j.low, i.low); assert.equal(j.high, i.high);
+  assert.ok(c.countdownFrom('2026-12-29', '2026-12-29', 2).expectedToday);
+});

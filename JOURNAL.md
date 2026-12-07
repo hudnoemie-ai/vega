@@ -1,41 +1,44 @@
 # Véga : journal du projet
 
 ## Objectif
-PWA de suivi de cycle pour un couple. Elle note ses règles ; son partenaire verra plus tard une « carte » choisie par elle (météo, compte à rebours en fourchette, ses mots). Tout reste sur le téléphone, sans compte.
+PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son partenaire voit seulement une « carte » qu'elle choisit (météo du jour, compte à rebours en fourchette, ses mots). Gratuit, sans pub.
 
-## État actuel : étape 1 (squelette) terminée, testée en local
-- Premier lancement : Bienvenue, Tes dates, Contraception.
-- Aujourd'hui : anneau, « Règles dans ~N jours / entre a et b », phase, légende, bouton « Noter mes règles » (feuille avec date).
-- Onglets Calendrier (étape 2) et Duo (étape 4) : pages d'attente honnêtes. Réglages : résumé + « Effacer toutes mes données ».
-- Hors ligne (service worker), installable (manifest + icônes).
+## État actuel : étapes 1 à 5 codées et testées en local (Chromium taille téléphone, Supabase simulé)
+- Premier lancement : Bienvenue, Tes dates, Contraception. Option « Retrouver mes données (Google) » et « Je suis partenaire ».
+- Aujourd'hui : anneau, « Règles dans ~N jours / entre a et b », phase, météo du jour, « Noter mes règles », « Noter ma journée ».
+- Journée : flux, 10 symptômes (migraine, mal de tête, sautes d'humeur…), humeur, note privée, « premier jour de mes règles ».
+- Calendrier : mois (règles, prévues, fenêtre fertile estimée, journées notées) + bilan santé du mois.
+- Duo : 6 météos choisies par elle, partage (compte à rebours, météo, ses mots, un geste), aperçu de la vue partenaire, code d'invitation (24 h, usage unique), couper le lien.
+- Vue partenaire : météo + conseil, compte à rebours en fourchette, ses mots, « À savoir ». Jamais le journal ni la fenêtre fertile.
+- Réglages : compte Google, modifier contraception / durées, export imprimable (PDF via impression), effacer toutes les données (téléphone + en ligne).
 
 ## Choix techniques
-- HTML/CSS/JS pur en modules, sans build. URLs relatives (fonctionne sur GitHub Pages ou Netlify).
-- Stockage `localStorage` clé `vega.v1`, derrière `js/store.js` (on pourra passer à IndexedDB sans toucher le reste).
-- Calculs dans `js/cycle.js` (pur, testé : `node --test tests/cycle.test.mjs`).
-- Police Outfit hébergée dans le dépôt (licence OFL), aucun appel externe.
+- HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
+- Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).
+- Supabase (projet `cycle-duo` réutilisé, ancien prototype vide) : tables `vega_data`, `vega_card`, `vega_invites`, `vega_links`, RLS partout. Le partenaire lit `vega_card` seulement via un lien. Fonctions `create_vega_invite` / `redeem_vega_invite` (security definer, réservées aux connectés).
+- Auth : Google OAuth via Supabase (PKCE). `supabase-js` vendorisé dans `vendor/` (pas de CDN). Clé publique `sb_publishable_…` dans `js/config.js` (publique par conception).
+- Google Cloud : projet « My First Project », écran de consentement externe en mode TEST (100 testeurs max, pas de validation Google) ; le partenaire doit être ajouté comme utilisateur test.
 
-## Règles de calcul (d'après les docs du projet)
-- Jour 1 = premier jour des règles. Prochaines règles = dernier début + durée moyenne.
-- Ovulation = règles suivantes − 14 jours, soit jour (durée − 13). Fenêtre fertile = ovulation −5 à +1 (jours 10 à 16 pour 28 jours).
-- Durée = moyenne des 6 derniers écarts plausibles (18 à 60 j, au moins 2), bornée 20 à 45 ; sinon valeur déclarée.
-- Fourchette : ± 2 jours minimum ; avec 3 écarts ou plus, écart-type borné 2 à 5.
+## Règles de calcul
+- Jour 1 = premier jour des règles. Prochaines règles = dernier début + durée moyenne (6 derniers écarts plausibles 18–60 j, min 2, bornée 20–45, sinon valeur déclarée).
+- Ovulation = règles suivantes − 14 j (jour durée−13). Fenêtre fertile = ovulation −5 à +1 (jours 10–16 pour 28 j).
+- Fourchette : ± 2 j minimum ; dès 3 écarts, écart-type borné 2–5.
 - Contraception hormonale : phases naturelles et fenêtre fertile masquées.
+- Partenaire : calcule le compte à rebours lui-même depuis `nextStart` + `spread` de la carte (reste juste d'un jour à l'autre).
 
 ## Décisions mineures
-- « En retard » = au-delà du jour prévu ; le jour même : « règles attendues aujourd'hui ».
-- La fourchette basse ne descend jamais sous 0 (« d'ici N jours »).
-- Date de règles : pas dans le futur, pas plus de 180 jours en arrière.
-- Légende : « Folliculaire » ajoutée (absente de la maquette).
-- Jamais « phase lutéale = irritable ».
+- « Retard » au-delà du jour prévu ; le jour même : « règles attendues aujourd'hui ».
+- Pas de saisie dans le futur ; date de règles max 180 jours en arrière.
+- Météo jamais déduite : une migraine notée propose seulement « Migraine » en un tap.
+- Un seul partenaire prévu par code ; plusieurs possibles techniquement.
+- Export PDF = fenêtre d'impression du navigateur (« Enregistrer au format PDF »).
 
 ## Bugs connus / limites
-- Pas de visuel testé sur un vrai iPhone/Android (test Chromium taille téléphone seulement).
-- Le sélecteur de date utilise celui du navigateur (format selon la langue du téléphone).
-- Pas encore de modification des réglages (étape 5).
+- Connexion Google réelle non testée de bout en bout (Supabase simulé en test) : à vérifier sur téléphone.
+- Pas de rappel/notification (nécessiterait un serveur de push).
+- Mode test Google : seules les adresses ajoutées comme testeurs peuvent se connecter.
+- Un code d'invitation peut être deviné en théorie (40 bits, 24 h, usage unique) : acceptable ici, à durcir si l'appli devient publique.
+- Ancien site Netlify `duo-cycle-noemi`, site vide `vega-noemi-cycle` et ancien design : à supprimer par Noemi si elle veut.
 
 ## Prochaine étape
-Étape 2 : saisie de la journée + Calendrier (mois, règles et estimation). Avant : tester l'étape 1 sur ton téléphone (hébergement à décider avec la propriétaire).
-
-## Plus tard
-Étape 3 prédictions affinées + contraception ; étape 4 météo + carte pour Samuel ; étape 5 réglages, export PDF, synchro chiffrée de la carte.
+Finir la config Google/Supabase (secret collé par Noemi, URL de redirection, testeur partenaire), puis test sur téléphone et corrections.
