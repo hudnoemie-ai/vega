@@ -25,6 +25,11 @@ PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son
 - Réglages > « Importer mon historique » : colle des dates JJ/MM ou JJ/MM/AAAA (année déduite), doublons ignorés. Aucune donnée perso dans le dépôt (public).
 - Cache `vega-v4`.
 
+## Version 5 (7 déc.)
+- Connexion Google OK (testée par Noemi). Ses 12 dates d'historique ont été ajoutées dans son compte en ligne (base), pas dans le dépôt.
+- Historique des météos (`weatherLog`, synchronisé) + « Tendance des 7 prochains jours » : jours équivalents (même nombre de jours après le début des règles, ±1) des cycles précédents ; affichée seulement si ≥3 jours notés sur ≥2 cycles et ≥60 % identiques. Sinon message « pas assez de données ».
+- Pas fait (non demandé) : partage de la tendance avec le partenaire. Cache `vega-v5`.
+
 ## Choix techniques
 - HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
 - Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).

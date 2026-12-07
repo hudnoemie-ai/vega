@@ -166,3 +166,7 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .cd-big.sm { font-size: 30px; }
 .note.news { background: #F7E3E8; }
 .wgrid .wtile:last-child:nth-child(3n+1) { grid-column: 2; }
+
+.trend { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.trend .tr { flex: none; min-width: 78px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; text-align: center; background: var(--cream); border: 1px solid var(--border); border-radius: 16px; padding: 8px 6px; }
+.trend .tr b { font-weight: 600; font-size: 13px; }

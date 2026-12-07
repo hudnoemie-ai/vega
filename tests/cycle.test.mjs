@@ -146,3 +146,14 @@ test('parseDates : JJ/MM avec année déduite, doublons et erreurs', () => {
   assert.deepEqual(r.bad, ['abc', '31/02']);
   assert.deepEqual(c.parseDates('15/12', '2026-12-07').dates, ['2025-12-15']); // futur → année précédente
 });
+
+test('weatherForecast : tendance seulement si assez de données et assez régulière', () => {
+  const starts = ['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'];
+  const log = { '2026-09-11': 'rain', '2026-10-11': 'rain', '2026-11-12': 'rain', '2026-09-05': 'sun', '2026-12-05': 'wind' };
+  const f = c.weatherForecast(log, starts, 30, '2026-12-05', 7);   // jour 5 du cycle en cours
+  const hit = f.days.find((x) => x.date === '2026-12-11');          // jour 11
+  assert.equal(hit.key, 'rain');
+  assert.equal(f.days.some((x) => x.date === '2026-12-06'), false); // pas assez de données ce jour-là
+  assert.equal(c.weatherForecast({}, starts, 30, '2026-12-05').days.length, 0);
+  assert.deepEqual(c.weatherForecast({ '2026-09-11': 'rain' }, starts, 30, '2026-12-05').stats, { logged: 1, cycles: 1 });
+});

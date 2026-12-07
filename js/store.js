@@ -19,7 +19,7 @@ const WEATHER_KEYS = ['sun', 'fog', 'cloud', 'wind', 'rain', 'storm', 'libido'];
 
 export const defaults = () => ({
   v: 1, role: 'owner', onboarded: false, cycleLen: 28, periodLen: 5, contraception: 'none', periods: [], days: {},
-  weather: { date: '', key: '' }, share: { countdown: true, weather: true, phase: false, words: '', gesture: '' }, updatedAt: 0,
+  weather: { date: '', key: '' }, weatherLog: {}, share: { countdown: true, weather: true, phase: false, words: '', gesture: '' }, updatedAt: 0,
 });
 
 const num = (v, min, max, dflt) => (Number.isInteger(v) && v >= min && v <= max ? v : dflt);
@@ -43,6 +43,11 @@ export function sanitize(d) {
     for (const [k, v] of Object.entries(d.days)) { if (isDateStr(k)) { const c = cleanDay(v); if (c) days[k] = c; } }
   }
   const w = d.weather && typeof d.weather === 'object' ? d.weather : {};
+  const weatherLog = {};
+  if (d.weatherLog && typeof d.weatherLog === 'object') {
+    for (const [k, v] of Object.entries(d.weatherLog)) { if (isDateStr(k) && WEATHER_KEYS.includes(v)) weatherLog[k] = v; }
+  }
+  if (isDateStr(w.date) && WEATHER_KEYS.includes(w.key) && !weatherLog[w.date]) weatherLog[w.date] = w.key;
   const sh = d.share && typeof d.share === 'object' ? d.share : {};
   return {
     v: 1,
@@ -53,6 +58,7 @@ export function sanitize(d) {
     contraception: CONTRACEPTIONS.includes(d.contraception) ? d.contraception : base.contraception,
     periods, days,
     weather: { date: isDateStr(w.date) ? w.date : '', key: WEATHER_KEYS.includes(w.key) ? w.key : '' },
+    weatherLog,
     share: { countdown: sh.countdown !== false, weather: sh.weather !== false, phase: sh.phase === true, words: str(sh.words, 200), gesture: str(sh.gesture, 100) },
     updatedAt: Number.isFinite(d.updatedAt) ? d.updatedAt : 0,
   };

@@ -175,10 +175,14 @@ function viewToday() {
     : `Estimation d’après un cycle de ${info.len} jours. Plus tu notes de cycles, plus la fourchette se resserre.`);
   const tag = hormonal ? `<div class="tag">Contraception : ${CONTRA_NAME[state.contraception].toLowerCase()} · phases théoriques</div>` : '';
   const w = state.weather.date === t && state.weather.key ? WEATHER_BY_KEY[state.weather.key] : null;
+  const fc = cy.weatherForecast(state.weatherLog, state.periods, info.len, t);
+  const trend = fc.days.length
+    ? `<div class="card"><div class="label">Tendance des 7 prochains jours</div><div class="trend">${fc.days.map((x) => `<div class="tr"><span style="color:${WEATHER_BY_KEY[x.key].color}">${ic(x.key, 26)}</span><b>${fmt(x.date, { weekday: 'short', day: 'numeric' })}</b><span>${WEATHER_BY_KEY[x.key].label}</span></div>`).join('')}</div><p class="muted small">D’après tes cycles précédents : une tendance, pas une certitude.</p></div>`
+    : `<div class="card"><div class="label">Tendance des 7 prochains jours</div><p class="muted small">Pas encore assez de données : ${fc.stats.logged} ${plural(fc.stats.logged, 'météo notée', 'météos notées')} sur ${fc.stats.cycles} ${plural(fc.stats.cycles, 'cycle', 'cycles')}. Il en faut environ 3 cycles. Choisis ta météo chaque jour dans Duo, Véga apprend.</p></div>`;
   const wline = w ? `<div class="tag">${ic(w.key, 16)} Météo du jour : ${w.label}</div>` : '';
   return `<main class="screen" id="main"><div class="content">${head}${tag}${ring(info)}
     <h1 class="today-title" tabindex="-1" data-focus>${title}</h1>${wline}${leg}
-    <p class="center muted small hint">${hint}</p><div class="grow"></div>${btns}</div>${tabbar('today')}</main>`;
+    <p class="center muted small hint">${hint}</p>${trend}<div class="grow"></div>${btns}</div>${tabbar('today')}</main>`;
 }
 
 /* ---------- Calendrier + santé ---------- */
@@ -468,6 +472,7 @@ async function afterLogin() {
 /* ---------- actions ---------- */
 function setWeather(key) {
   state.weather = { date: todayStr(), key };
+  state.weatherLog = { ...state.weatherLog, [todayStr()]: key };
   persist(); render({ focus: false });
 }
 

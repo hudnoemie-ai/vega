@@ -117,6 +117,32 @@ export function parseDates(text, today) {
   return { dates: [...new Set(dates)].sort(), bad };
 }
 
+// Tendance météo : pour chacun des `days` prochains jours, regarde ce que tu as choisi les jours
+// équivalents (même nombre de jours après le début des règles, ±1) lors des cycles PRÉCÉDENTS.
+// Une tendance n'apparaît que si elle repose sur au moins 3 jours notés répartis sur 2 cycles et si
+// une même météo revient au moins 60 % du temps. Sinon : pas de prévision (jamais de fausse certitude).
+export function weatherForecast(log, starts, len, today, days = 7) {
+  const startOf = (d) => { let s = null; for (const x of starts) { if (x <= d) s = x; else break; } return s; };
+  const cur = startOf(today);
+  const entries = Object.entries(log).filter(([d]) => d <= today);
+  const cycles = new Set(entries.map(([d]) => startOf(d)).filter(Boolean));
+  const stats = { logged: entries.length, cycles: cycles.size };
+  if (!cur) return { stats, days: [] };
+  const hist = entries.map(([d, k]) => ({ s: startOf(d), off: diffDays(startOf(d), d), k })).filter((e) => e.s && e.s !== cur);
+  const out = [];
+  for (let i = 1; i <= days; i++) {
+    const f = addDays(today, i);
+    const off = diffDays(cur, f) >= len ? diffDays(addDays(cur, len), f) : diffDays(cur, f);
+    const near = hist.filter((e) => Math.abs(e.off - off) <= 1);
+    const n = near.length, nc = new Set(near.map((e) => e.s)).size;
+    if (n < 3 || nc < 2) continue;
+    const counts = {}; near.forEach((e) => { counts[e.k] = (counts[e.k] || 0) + 1; });
+    const [key, c] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    if (c / n >= 0.6) out.push({ date: f, key, n, share: c / n });
+  }
+  return { stats, days: out };
+}
+
 // ---------- Calendrier ----------
 // Pour chaque jour entre `from` et `to` : règles notées, règles prévues, fenêtre fertile (estimée).
 // Les règles notées viennent des débuts saisis ; le reste est une estimation (jamais présentée comme sûre).
