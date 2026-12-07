@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as c from '../js/cycle.js';
+
+test('dates : addDays / diffDays', () => {
+  assert.equal(c.addDays('2026-12-30', 3), '2027-01-02');
+  assert.equal(c.diffDays('2026-12-01', '2026-12-29'), 28);
+  assert.equal(c.diffDays('2026-03-28', '2026-03-30'), 2); // passage à l'heure d'été
+  assert.ok(c.isDateStr('2026-02-28'));
+  assert.ok(!c.isDateStr('2026-02-30'));
+});
+
+test('cycle de 28 jours : ovulation jour 15, fenêtre fertile jours 10 à 16', () => {
+  assert.equal(c.ovulationDay(28), 15);
+  assert.deepEqual(c.fertileRange(28), [10, 16]);
+  assert.ok(!c.isFertile(9, 28) && c.isFertile(10, 28) && c.isFertile(16, 28) && !c.isFertile(17, 28));
+});
+
+test('ovulation = règles suivantes moins 14 jours', () => {
+  for (const len of [24, 28, 35]) assert.equal(len - c.ovulationDay(len) + 1, 14);
+});
+
+test('phases pour 28 / 5', () => {
+  assert.equal(c.phaseOf(1, 28, 5), 'menstrual');
+  assert.equal(c.phaseOf(5, 28, 5), 'menstrual');
+  assert.equal(c.phaseOf(6, 28, 5), 'foll');
+  assert.equal(c.phaseOf(12, 28, 5), 'fertile');
+  assert.equal(c.phaseOf(17, 28, 5), 'lut');
+});
+
+test('moyenne : repli sur la valeur déclarée avec moins de 2 écarts', () => {
+  assert.equal(c.avgCycleLen(['2026-10-01'], 28), 28);
+  assert.equal(c.avgCycleLen(['2026-10-01', '2026-10-31'], 28), 28);
+});
+
+test('moyenne : utilise les vrais cycles et ignore les écarts aberrants', () => {
+  const s = ['2026-06-01', '2026-06-31'.replace('06-31', '07-01'), '2026-07-31', '2026-08-30'];
+  assert.equal(c.avgCycleLen(s, 28), 30);
+  assert.equal(c.avgCycleLen(['2026-01-01', '2026-01-08', '2026-02-05', '2026-03-05'], 28), 28); // 7 jours ignoré
+});
+
+test('fourchette : ±2 minimum, jamais plus de ±5', () => {
+  assert.equal(c.spreadDays(['2026-10-01']), 2);
+  assert.equal(c.spreadDays(['2026-08-01', '2026-08-29', '2026-09-26', '2026-10-24']), 2); // cycles réguliers
+  const irregular = ['2026-01-01', '2026-01-23', '2026-03-01', '2026-03-25', '2026-05-05'];
+  const s = c.spreadDays(irregular);
+  assert.ok(s >= 3 && s <= 5, `spread=${s}`);
+});
+
+test('todayInfo : rien avant la première règle', () => {
+  assert.equal(c.todayInfo('2026-11-30', ['2026-12-01'], 28, 5), null);
+});
+
+test('todayInfo : jour 1', () => {
+  const i = c.todayInfo('2026-12-01', ['2026-12-01'], 28, 5);
+  assert.equal(i.day, 1); assert.equal(i.phase, 'menstrual');
+  assert.equal(i.nextStart, '2026-12-29'); assert.equal(i.daysToNext, 28);
+});
+
+test('todayInfo : 8 jours avant, fourchette 6 à 10', () => {
+  const i = c.todayInfo('2026-12-21', ['2026-12-01'], 28, 5);
+  assert.equal(i.daysToNext, 8); assert.equal(i.low, 6); assert.equal(i.high, 10);
+  assert.equal(i.day, 21); assert.equal(i.phase, 'lut');
+});
+
+test('todayInfo : fenêtre fertile le jour 10', () => {
+  assert.equal(c.todayInfo('2026-12-10', ['2026-12-01'], 28, 5).phase, 'fertile');
+  assert.equal(c.todayInfo('2026-12-09', ['2026-12-01'], 28, 5).phase, 'foll');
+});
+
+test('todayInfo : fourchette basse jamais négative', () => {
+  const i = c.todayInfo('2026-12-28', ['2026-12-01'], 28, 5);
+  assert.equal(i.daysToNext, 1); assert.equal(i.low, 0); assert.equal(i.high, 3);
+});
+
+test('todayInfo : règles attendues aujourd\'hui puis en retard', () => {
+  const a = c.todayInfo('2026-12-29', ['2026-12-01'], 28, 5);
+  assert.ok(a.late && a.expectedToday && a.phase === 'late' && a.overdue === 0);
+  const b = c.todayInfo('2027-01-02', ['2026-12-01'], 28, 5);
+  assert.ok(b.late && !b.expectedToday && b.overdue === 4 && b.day === 33);
+});
+
+test('todayInfo : nouvelles règles notées, le cycle repart à 1', () => {
+  const i = c.todayInfo('2027-01-02', ['2026-12-01', '2026-12-31'], 28, 5);
+  assert.equal(i.day, 3); assert.equal(i.phase, 'menstrual'); assert.ok(!i.late);
+});
