@@ -30,6 +30,10 @@ PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son
 - Historique des météos (`weatherLog`, synchronisé) + « Tendance des 7 prochains jours » : jours équivalents (même nombre de jours après le début des règles, ±1) des cycles précédents ; affichée seulement si ≥3 jours notés sur ≥2 cycles et ≥60 % identiques. Sinon message « pas assez de données ».
 - Pas fait (non demandé) : partage de la tendance avec le partenaire. Cache `vega-v5`.
 
+## Version 0.6 (8 déc.)
+- CHANGELOG.md à la racine (format imposé par le tableau de bord Isara). Numérotation 0.x (PWA, pas d'APK ni d'EXE). `js/version.js` = numéro affiché dans Réglages ; `tests/version.test.mjs` vérifie qu'il égale la version du haut du CHANGELOG. À chaque nouvelle version : section en haut du CHANGELOG, mise à jour de « À venir », `VERSION`, cache du service worker, dans le même commit.
+- Les versions internes v2 à v5 du journal correspondent à 0.2 à 0.5.
+
 ## Choix techniques
 - HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
 - Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).

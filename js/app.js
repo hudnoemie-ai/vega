@@ -4,6 +4,7 @@ import { ic, logo } from './icons.js';
 import * as cy from './cycle.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
+import { VERSION } from './version.js';
 import { WEATHER, WEATHER_BY_KEY, tipOf, knowOf, PHASE_TEXT, PHASE_THEORY } from './weather.js';
 
 const { HORMONAL, SYMPTOMS, MOODS, FLOWS } = store;
@@ -316,7 +317,7 @@ function viewSettings() {
       ${row('Importer mon historique', '', 'open-import')}
       ${row(`${ic('print', 20)} Exporter mon journal (PDF)`, '', 'export')}
       <div class="row"><button type="button" class="danger" data-act="wipe">${ic('trash', 20, COL.coral)}Effacer toutes mes données</button></div></div></div>
-    <div class="group"><div class="gtitle">À propos</div><div class="card flush"><div class="row"><span>Véga</span><span class="muted">version 1</span></div></div></div></div>${tabbar('sett')}</main>`;
+    <div class="group"><div class="gtitle">À propos</div><div class="card flush"><div class="row"><span>Véga</span><span class="muted">version ${VERSION}</span></div></div></div></div>${tabbar('sett')}</main>`;
 }
 
 /* ---------- Export imprimable ---------- */

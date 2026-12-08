@@ -1,7 +1,7 @@
 // Service worker de Véga : l'appli fonctionne hors ligne. Réseau d'abord (les mises à jour arrivent vite),
 // cache en secours. Changer CACHE à chaque version pour nettoyer l'ancien.
-const CACHE = 'vega-v5';
-const CORE = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/cycle.js', 'js/store.js', 'js/icons.js', 'js/cloud.js', 'js/config.js', 'js/weather.js', 'vendor/supabase.js',
+const CACHE = 'vega-v6';
+const CORE = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/cycle.js', 'js/store.js', 'js/icons.js', 'js/cloud.js', 'js/config.js', 'js/weather.js', 'js/version.js', 'vendor/supabase.js',
   'fonts/outfit-latin-wght-normal.woff2', 'fonts/outfit-latin-ext-wght-normal.woff2',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
