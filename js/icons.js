@@ -31,6 +31,8 @@ const P = {
   trash: '<path d="M5 7H19M10 7V4H14V7M7 7L8 20H16L17 7M10 11V16M14 11V16"/>',
 };
 
+export const ICON_NAMES = Object.keys(P);
+
 export function ic(name, size = 22, color = 'currentColor') {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
 }

@@ -34,6 +34,11 @@ PWA de suivi de cycle pour un couple. Elle note ses règles et sa journée ; son
 - CHANGELOG.md à la racine (format imposé par le tableau de bord Isara). Numérotation 0.x (PWA, pas d'APK ni d'EXE). `js/version.js` = numéro affiché dans Réglages ; `tests/version.test.mjs` vérifie qu'il égale la version du haut du CHANGELOG. À chaque nouvelle version : section en haut du CHANGELOG, mise à jour de « À venir », `VERSION`, cache du service worker, dans le même commit.
 - Les versions internes v2 à v5 du journal correspondent à 0.2 à 0.5.
 
+## Icônes et logos (8 déc.)
+- Toutes les icônes (29) et les 3 logos sont rangés en fichiers SVG dans `icons/ui/` et `icons/logo/`. Source unique : `js/icons.js` ; l'appli garde ses icônes dans le code (rapide, hors ligne). Régénérer : `node scripts/export-icons.mjs`.
+- L'icône « google » est un simple rond tracé, pas le vrai logo Google (marque protégée).
+- Pas de nouvelle version : aucun changement visible dans l'appli.
+
 ## Choix techniques
 - HTML/CSS/JS pur en modules, sans build. Hébergement : GitHub Pages (https://hudnoemie-ai.github.io/vega/), dépôt public (code seulement, aucune donnée).
 - Local d'abord : `localStorage` (`vega.v1`), l'appli marche hors ligne. Si connectée : copie en ligne, dernier-écrit-gagne (`updatedAt`).
